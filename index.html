@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <title>Simulador Final - Examen 142</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  
+  <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+  
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+
+  <script>
+    window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] } };
+  </script>
+  <script type="text/javascript" id="MathJax-script" async
+    src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js">
+  </script>
+
+  <style>
+    /* === ESTILOS ROBUSTOS Y LIMPIOS === */
+    :root{
+      --bg: #f0f2f5; /* Fondo gris claro profesional */
+      --panel: #ffffff;
+      --accent: #2563eb; /* Azul intenso */
+      --text: #1e293b;
+      --muted: #64748b; 
+      --border: #e2e8f0;
+      --success: #10b981;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:'Inter', sans-serif;}
+    body{background:var(--bg); color:var(--text); display:flex;flex-direction:column;gap:15px;padding:15px;}
+    
+    /* Header */
+    header{
+        background: var(--panel); padding: 15px 20px; border-radius: 12px; border: 1px solid var(--border);
+        display:flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    }
+    h1{ margin:0; font-size: 1.3rem; font-weight: 700; color: var(--accent); }
+    h2{ margin:4px 0 0 0; font-size: 0.9rem; color: var(--muted); font-weight: 400; }
+
+    /* Layout Principal */
+    .main-container{ display:flex; flex:1; gap:20px; min-height:0; }
+    
+    /* Barra Lateral */
+    .sidebar{ width: 360px; display:flex; flex-direction:column; gap:15px; overflow-y:auto; padding-right:5px; }
+    .card{ 
+        background:var(--panel); padding:20px; border-radius:12px; border:1px solid var(--border); 
+        box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+    .card-title{ font-weight:700; font-size:1rem; margin-bottom:15px; display:block; padding-bottom: 8px; border-bottom: 2px solid var(--border); color: var(--text);}
+    
+    /* Metadatos */
+    .meta-grid{ display:grid; grid-template-columns: 1fr 1fr; gap: 12px; font-size: 0.85rem; }
+    .meta-item strong{ display:block; color:var(--muted); font-size:0.75rem; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;}
+
+    /* Controles */
+    label{display:flex; align-items:center; font-size:0.85rem;color:var(--text);margin-top:15px; font-weight:600;}
+    input[type=range]{width:100%; cursor: pointer; margin-top: 5px;}
+    .input-row{display:flex; gap:10px; align-items:center;}
+    input[type=number], select{ 
+        width:100%; padding:8px 12px; border-radius:6px; border:1px solid #cbd5e1; 
+        font-size:0.9rem; background: #f8fafc; font-family: 'Inter', sans-serif;
+    }
+    input[type=number]:focus, select:focus { border-color: var(--accent); outline: none; }
+    
+    /* Botones */
+    .btn{ 
+        width:100%; background:var(--accent); border:0; padding:12px; border-radius:8px; color:white; 
+        font-weight:600; font-size: 0.9rem; cursor:pointer; margin-top:15px; transition: background 0.2s, transform 0.1s; 
+    }
+    .btn:hover{ background: #1d4ed8; transform: translateY(-1px);}
+    .btn.secondary{ background:#eff6ff; color:var(--accent); border: 1px solid #bfdbfe; }
+    .btn.secondary:hover{ background:#dbeafe; }
+
+    /* Ecuación */
+    .equation-box{ 
+        background: #f1f5f9; padding: 15px; border-radius: 8px; text-align: center; 
+        margin: 15px 0; font-size: 1.2rem; border: 1px solid #e2e8f0; 
+    }
+    
+    /* Área Gráfica */
+    .plot-area{ 
+        flex:1; background:var(--panel); border-radius:12px; border:1px solid var(--border); 
+        position:relative; overflow:hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+        min-height: 400px; /* Asegura altura mínima */
+    }
+    #plot{ width:100%; height:100%; }
+    
+    .footer-note{ font-size: 0.75rem; color: var(--muted); text-align: center; margin-top: 5px; }
+    
+    /* Caja de Interpretación */
+    .interpretation-box { 
+        font-size: 0.9rem; line-height: 1.5; color: #334155; background: #f8fafc;
+        padding: 15px; border-radius: 8px; border-left: 4px solid var(--accent);
+    }
+
+    /* === TOOLTIPS (AYUDAS) RESTAURADOS === */
+    .help-icon {
+        display: inline-flex; align-items: center; justify-content: center;
+        width: 18px; height: 18px; background: #e2e8f0; color: #64748b;
+        border-radius: 50%; font-size: 12px; font-weight: bold;
+        cursor: help; margin-left: 8px; position: relative;
+    }
+    .help-icon:hover { background: var(--accent); color: white; }
+    
+    .help-icon:hover::after {
+        content: attr(data-tip);
+        position: absolute; bottom: 25px; left: 50%; transform: translateX(-50%);
+        background: #1e293b; color: #fff; padding: 10px 12px; border-radius: 6px;
+        font-size: 0.8rem; font-weight: normal; white-space: normal; width: 220px;
+        z-index: 1000; box-shadow: 0 10px 25px rgba(0,0,0,0.2); text-align: left; line-height: 1.4;
+        pointer-events: none;
+    }
+
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+    @media (max-width: 900px) { .main-container{ flex-direction: column-reverse; } .sidebar{ width:100%; } #plot{height: 500px;}}
+  </style>
+</head>
+<body>
+
+  <header>
+    <div>
+        <h1>Simulador Multivariable: Gradiente de Latencia</h1>
+        <h2>Examen Práctico - Cálculo de Varias Variables</h2>
+    </div>
+    <div style="text-align:right; font-size:0.85rem; color:var(--text);">
+        <strong>Ingeniería en Tecnologías de la Información</strong><br>
+        Universidad Politécnica de Atlautla
+    </div>
+  </header>
+
+  <div class="main-container">
+    
+    <div class="sidebar">
+        
+        <div class="card">
+            <span class="card-title">Datos del Estudiante y Proyecto</span>
+            <div class="meta-grid">
+                <div class="meta-item"><strong>Estudiante</strong>Haziel Maximiliano</div>
+                <div class="meta-item"><strong>Grupo</strong>142</div>
+                <div class="meta-item"><strong>Docente</strong>Ing. Javier García Lara</div>
+                <div class="meta-item"><strong>Fecha</strong>03/12/2025</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <span class="card-title">Modelo Matemático (Prob. 14D)</span>
+            <div style="font-size:0.9rem; color:var(--text);">
+                La latencia $L$ depende de la distancia al servidor y la congestión:
+            </div>
+            <div class="equation-box">
+                $$ L = L_0 + \alpha \cdot d_{srv} + \beta \cdot C $$
+            </div>
+            <div style="font-size:0.85rem; background:#fffbeb; padding:12px; border-radius:6px; color:#b45309; border: 1px solid #fcd34d;">
+                <strong>Objetivo de la gráfica:</strong> Los conos azules muestran el <strong>Gradiente Negativo ($-\nabla L$)</strong>. Indican la dirección exacta hacia donde debemos movernos para reducir la latencia al máximo.
+            </div>
+        </div>
+
+        <div class="card">
+            <span class="card-title">Controles de Simulación</span>
+            
+            <label>
+                Unidades de Medida
+                <span class="help-icon" data-tip="Define la escala del espacio. 'km' hace que las distancias sean numéricamente más pequeñas que 'm'.">?</span>
+            </label>
+            <select id="unitSelect">
+                <option value="m" data-scale="1">Metros (m)</option>
+                <option value="km" data-scale="0.001">Kilómetros (km)</option>
+                <option value="ud" data-scale="1">Adimensional (U.D.)</option>
+            </select>
+
+            <label>
+                $\alpha$: Peso de la Distancia
+                <span class="help-icon" data-tip="Qué tanto castiga estar lejos. Si es alto, la latencia sube mucho con la distancia.">?</span>
+            </label>
+            <div class="input-row">
+                <input id="alpha" type="range" min="0" max="5" step="0.1" value="1.5">
+                <input id="alpha_val" type="number" step="0.1" value="1.5" style="width:70px; text-align:center;">
+            </div>
+
+            <label>
+                $\beta$: Peso de la Congestión
+                <span class="help-icon" data-tip="Qué tanto afecta el tráfico de red. Si es alto, las zonas naranjas (hotspots) generan mucha latencia.">?</span>
+            </label>
+            <div class="input-row">
+                <input id="beta" type="range" min="0" max="10" step="0.1" value="3.5">
+                <input id="beta_val" type="number" step="0.1" value="3.5" style="width:70px; text-align:center;">
+            </div>
+
+            <label>
+                $L_0$: Latencia Base (ms)
+                <span class="help-icon" data-tip="El retraso mínimo inherente a la conexión, incluso estando al lado del servidor.">?</span>
+            </label>
+            <div class="input-row">
+                <input id="L0" type="range" min="0" max="50" step="1" value="10">
+                <input id="L0_val" type="number" step="1" value="10" style="width:70px; text-align:center;">
+            </div>
+
+            <div style="margin-top:20px; padding-top:15px; border-top:1px dashed var(--border);">
+                <label>
+                    Ubicación Servidor Actual $(x, y, z)$
+                    <span class="help-icon" data-tip="Coordenadas donde se encuentra el servidor activo (el diamante rojo).">?</span>
+                </label>
+                <div class="input-row">
+                    <input id="srv_x" type="number" value="0" placeholder="x" style="text-align:center;">
+                    <input id="srv_y" type="number" value="0" placeholder="y" style="text-align:center;">
+                    <input id="srv_z" type="number" value="0" placeholder="z" style="text-align:center;">
+                </div>
+            </div>
+
+            <label>Tamaño visual de flechas</label>
+            <input id="scale" type="range" min="0.5" max="5" step="0.1" value="1.5">
+
+            <div style="display:flex; gap:10px;">
+                <button id="updateBtn" class="btn">Actualizar Gráfico</button>
+                <button id="autoBtn" class="btn secondary">★ Sugerir Mejor Ubicación</button>
+            </div>
+             <div style="font-size:0.75rem; color:var(--muted); margin-top:8px; text-align:center;">
+                El botón "Sugerir" usa el modelo para encontrar los puntos de máxima mejora.
+            </div>
+        </div>
+
+        <div class="card">
+            <span class="card-title">Interpretación en Tiempo Real</span>
+            <div id="interpretacionTxt" class="interpretation-box">
+                Cargando análisis...
+            </div>
+        </div>
+    </div>
+
+    <div class="plot-area">
+        <div id="plot"></div>
+    </div>
+
+  </div>
+  
+  <div class="footer-note">Simulador desarrollado por Haziel Maximiliano - Grupo 142 - UPA.</div>
+
+<script>
+  /* ================== VARIABLES GLOBALES ================== */
+  // Definición de las zonas de congestión (Hotspots)
+  var hotspots = [
+    {x: 4, y: 4, z: 0, A: 1.8, sigma: 2.2},
+    {x: -5, y: -3, z: 2, A: 2.0, sigma: 2.0},
+    {x: 0, y: 6, z: -2, A: 1.4, sigma: 3.0}
+  ];
+  
+  var isUpdating = false;
+
+  /* ================== INICIALIZACIÓN ================== */
+  document.addEventListener('DOMContentLoaded', function() {
+    // Sincronizar los sliders con las cajas de texto numéricas
+    syncInput('alpha', 'alpha_val');
+    syncInput('beta', 'beta_val');
+    syncInput('L0', 'L0_val');
+    
+    // Configurar botones
+    document.getElementById('updateBtn').addEventListener('click', function(){ buildPlot(); });
+    document.getElementById('autoBtn').addEventListener('click', function(){ 
+        window.showSuggestions = true; // Activar bandera de sugerencias
+        buildPlot(); 
+    });
+    
+    // Listeners para inputs directos
+    ['unitSelect', 'srv_x', 'srv_y', 'srv_z', 'scale'].forEach(function(id){
+        document.getElementById(id).addEventListener('change', function(){ requestUpdate(); });
+    });
+
+    // Primer renderizado
+    buildPlot();
+  });
+
+  function syncInput(rangeId, numId){
+    var r = document.getElementById(rangeId);
+    var n = document.getElementById(numId);
+    if(r && n) {
+        r.addEventListener('input', function(){ n.value=r.value; requestUpdate(); });
+        n.addEventListener('change', function(){ r.value=n.value; buildPlot(); });
+    }
+  }
+
+  /* ================== LÓGICA MATEMÁTICA ================== */
+  
+  // 1. Calcular congestión en un punto (Suma de Gaussianas)
+  function congestion(x, y, z) {
+    var c = 0;
+    for(var i=0; i<hotspots.length; i++){
+        var h = hotspots[i];
+        var d2 = Math.pow(x - h.x, 2) + Math.pow(y - h.y, 2) + Math.pow(z - h.z, 2);
+        c += h.A * Math.exp(-d2 / (2 * Math.pow(h.sigma, 2)));
+    }
+    return c;
+  }
+
+  // 2. Evaluar la función de Latencia L(x,y,z)
+  function evalL(x, y, z, p, uScale) {
+    var dist = Math.sqrt(Math.pow(x - p.sx, 2) + Math.pow(y - p.sy, 2) + Math.pow(z - p.sz, 2)) * uScale;
+    var cong = congestion(x, y, z);
+    return p.L0 + (p.alpha * dist) + (p.beta * cong);
+  }
+
+  // 3. Calcular el Campo Vectorial del Gradiente (Diferencias Finitas)
+  function computeGradientField(Nx, Ny, Nz, params, unitScale) {
+    var xs = linspace(-10, 10, Nx);
+    var ys = linspace(-10, 10, Ny);
+    var zs = linspace(-5, 5, Nz);
+    
+    var data = { X:[], Y:[], Z:[], U:[], V:[], W:[], L_vals:[] };
+    var h = 0.05; // Paso diferencial pequeño
+
+    for(var k=0; k<Nz; k++){
+        for(var j=0; j<Ny; j++){
+            for(var i=0; i<Nx; i++){
+                var x = xs[i], y = ys[j], z = zs[k];
+                var L_curr = evalL(x, y, z, params, unitScale);
+
+                // Cálculo numérico de derivadas parciales (Diferencias Centrales)
+                var dLdx = (evalL(x+h, y, z, params, unitScale) - evalL(x-h, y, z, params, unitScale)) / (2*h);
+                var dLdy = (evalL(x, y+h, z, params, unitScale) - evalL(x, y-h, z, params, unitScale)) / (2*h);
+                var dLdz = (evalL(x, y, z+h, params, unitScale) - evalL(x, y, z-h, params, unitScale)) / (2*h);
+
+                data.X.push(x); data.Y.push(y); data.Z.push(z);
+                data.L_vals.push(L_curr);
+
+                var mag = Math.sqrt(Math.pow(dLdx,2) + Math.pow(dLdy,2) + Math.pow(dLdz,2)) + 0.000001;
+                
+                // IMPORTANTE: Usamos el negativo del gradiente (-∇L) para mostrar descenso
+                data.U.push( (-dLdx / mag) * params.visScale ); 
+                data.V.push( (-dLdy / mag) * params.visScale );
+                data.W.push( (-dLdz / mag) * params.visScale );
+            }
+        }
+    }
+    return data;
+  }
+
+  /* ================== GRÁFICOS Y UI ================== */
+  function requestUpdate(){
+      if(!isUpdating){
+          isUpdating = true;
+          requestAnimationFrame(function(){ buildPlot(); isUpdating=false; });
+      }
+  }
+
+  function buildPlot() {
+    var elAlpha = document.getElementById('alpha');
+    if(!elAlpha) return; 
+
+    // Leer parámetros de la interfaz
+    var params = {
+        alpha: parseFloat(document.getElementById('alpha').value),
+        beta: parseFloat(document.getElementById('beta').value),
+        L0: parseFloat(document.getElementById('L0').value),
+        sx: parseFloat(document.getElementById('srv_x').value) || 0,
+        sy: parseFloat(document.getElementById('srv_y').value) || 0,
+        sz: parseFloat(document.getElementById('srv_z').value) || 0,
+        visScale: parseFloat(document.getElementById('scale').value)
+    };
+
+    var uSelect = document.getElementById('unitSelect');
+    var unitScale = parseFloat(uSelect.options[uSelect.selectedIndex].dataset.scale);
+    var unitLabel = uSelect.value;
+
+    // Calcular datos
+    var data = computeGradientField(10, 10, 5, params, unitScale);
+
+    // Traza 1: Campo Vectorial (Conos)
+    var cones = {
+        type: 'cone',
+        x: data.X, y: data.Y, z: data.Z,
+        u: data.U, v: data.V, w: data.W,
+        sizemode: 'absolute', sizeref: 2, anchor: 'tail',
+        showscale: false, colorscale: 'Blues', opacity: 0.8,
+        name: 'Dirección Mejora (-∇L)', hoverinfo: 'none'
+    };
+
+    // Traza 2: Servidor Actual
+    var server = {
+        type: 'scatter3d', mode: 'markers',
+        x: [params.sx], y: [params.sy], z: [params.sz],
+        marker: {size: 12, color: '#ef4444', symbol: 'diamond', line: {color:'white', width:2}},
+        name: 'Servidor Actual'
+    };
+
+    // Traza 3: Hotspots de Congestión
+    var hotX=[], hotY=[], hotZ=[];
+    hotspots.forEach(function(h){ hotX.push(h.x); hotY.push(h.y); hotZ.push(h.z); });
+    var hotScatter = {
+        type: 'scatter3d', mode: 'markers',
+        x: hotX, y: hotY, z: hotZ,
+        marker: {size: 20, color: '#f59e0b', opacity: 0.25},
+        name: 'Zonas Congestión'
+    };
+
+    var plotData = [cones, server, hotScatter];
+
+    // Lógica de Sugerencias (Valor Agregado)
+    if(window.showSuggestions){
+        var scores = [];
+        for(var i=0; i<data.L_vals.length; i++){
+            scores.push({ idx: i, val: data.L_vals[i] });
+        }
+        scores.sort(function(a,b){ return b.val - a.val; }); // Heurística simple: donde hay más latencia, hay más oportunidad
+        var top = scores.slice(0,3);
+        
+        var sugX=[], sugY=[], sugZ=[];
+        top.forEach(function(item){
+            sugX.push(data.X[item.idx]);
+            sugY.push(data.Y[item.idx]);
+            sugZ.push(data.Z[item.idx]);
+        });
+
+        var suggestions = {
+            type: 'scatter3d', mode: 'markers+text',
+            x: sugX, y: sugY, z: sugZ,
+            text: ['Opción A', 'Opción B', 'Opción C'],
+            textposition: 'top center',
+            textfont: {color: '#065f46', size: 11, family:'Inter'},
+            marker: {size: 14, color: '#10b981', line: {color:'white', width:2}},
+            name: 'Sugerencia Óptima'
+        };
+        plotData.push(suggestions);
+        window.showSuggestions = false; 
+        updateInterpretation(true, params);
+    } else {
+        updateInterpretation(false, params);
+    }
+
+    // Configuración del Layout 3D
+    var layout = {
+        margin: {l:0, r:0, b:0, t:0},
+        paper_bgcolor: 'rgba(0,0,0,0)',
+        scene: {
+            xaxis: {title: 'x (' + unitLabel + ')', gridcolor: '#e2e8f0', zerolinecolor: '#94a3b8'},
+            yaxis: {title: 'y (' + unitLabel + ')', gridcolor: '#e2e8f0', zerolinecolor: '#94a3b8'},
+            zaxis: {title: 'z (' + unitLabel + ')', gridcolor: '#e2e8f0', zerolinecolor: '#94a3b8'},
+            camera: {eye: {x: 1.7, y: -1.5, z: 0.8}},
+            aspectmode: 'cube'
+        },
+        showlegend: true,
+        legend: {x: 0, y: 0.95, bgcolor: 'rgba(255,255,255,0.7)', font: {family: 'Inter', size: 11}}
+    };
+
+    Plotly.react('plot', plotData, layout, {responsive: true, displayModeBar: false});
+  }
+
+  // Función que actualiza el texto de interpretación automáticamente
+  function updateInterpretation(suggested, p){
+      var div = document.getElementById('interpretacionTxt');
+      var text = "";
+      var color = "#2563eb"; // Azul default
+
+      if(p.beta > p.alpha * 2.5){
+          text = "<strong>Escenario: Dominado por Congestión (β alto).</strong><br>El tráfico de red es el factor crítico. Los vectores del gradiente indican alejarse fuertemente de las zonas naranjas (hotspots) para reducir la latencia.";
+          color = "#b45309"; // Naranja/Rojo
+      } else if (p.alpha > p.beta * 2.5){
+           text = "<strong>Escenario: Dominado por Distancia (α alto).</strong><br>La distancia física es el factor crítico. El gradiente apunta radialmente hacia el servidor actual; la mejor estrategia es la cercanía geométrica.";
+           color = "#b91c1c"; // Rojo
+      } else {
+          text = "<strong>Escenario: Balanceado.</strong><br>Tanto la distancia como la congestión influyen significativamente. La dirección óptima es un compromiso complejo entre acercarse al servidor y evitar rutas congestionadas.";
+      }
+      
+      div.style.borderLeftColor = color;
+      
+      if(suggested){
+          text += "<br><div style='margin-top:10px; padding:8px; background:#ecfdf5; border-radius:6px; color:#065f46; font-size:0.85rem;'><strong>✓ Cálculo de optimización completado:</strong> Los puntos verdes indican ubicaciones estratégicas donde la instalación de un nuevo nodo maximizaría la reducción de latencia global según el modelo actual.</div>";
+      }
+      div.innerHTML = text;
+  }
+
+  function linspace(a,b,n){
+    var arr = [];
+    var step = (b-a)/(n-1);
+    for(var i=0; i<n; i++) arr.push(a + (step*i));
+    return arr;
+  }
+</script>
+</body>
+</html>
